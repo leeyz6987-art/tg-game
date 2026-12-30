@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Моя Игра в Telegram</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #18222d);
+            --text-color: var(--tg-theme-text-color, #ffffff);
+            --button-color: var(--tg-theme-button-color, #2ea6ff);
+            --button-text: var(--tg-theme-button-text-color, #ffffff);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #242f3d);
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100vh;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        .header {
+            text-align: center;
+            width: 100%;
+        }
+
+        .user-name {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 10px;
+        }
+
+        .score-box {
+            background-color: var(--secondary-bg);
+            padding: 15px 30px;
+            border-radius: 16px;
+            font-size: 36px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .tap-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+        }
+
+        .tap-button {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--button-color) 0%, #1a73e8 100%);
+            border: 6px solid rgba(255, 255, 255, 0.2);
+            color: var(--button-text);
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(46, 166, 255, 0.4);
+            transition: transform 0.08s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .tap-button:active {
+            transform: scale(0.92);
+        }
+
+        .upgrades {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .upgrade-btn {
+            background-color: var(--secondary-bg);
+            color: var(--text-color);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .upgrade-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="user-name" id="userName">Загрузка игрока...</div>
+        <div class="score-box">🪙 <span id="score">0</span></div>
+    </div>
+
+    <div class="tap-area">
+        <button class="tap-button" id="tapBtn">
+            <span>ЖМИ!</span>
+            <span style="font-size: 14px; font-weight: normal; margin-top: 5px;">+<span id="powerDisplay">1</span> за клик</span>
+        </button>
+    </div>
+
+    <div class="upgrades">
+        <button class="upgrade-btn" id="buyUpgradeBtn">
+            <span>⚡ Усилить клик (+1)</span>
+            <span>Цена: <b id="upgradeCost">10</b> 🪙</span>
+        </button>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        const user = tg.initDataUnsafe?.user;
+        document.getElementById('userName').innerText = user ? `Игрок: ${user.first_name}` : 'Гостевой режим';
+
+        let score = parseInt(localStorage.getItem('tg_game_score')) || 0;
+        let clickPower = parseInt(localStorage.getItem('tg_game_power')) || 1;
+        let upgradeCost = parseInt(localStorage.getItem('tg_game_cost')) || 10;
+
+        const scoreEl = document.getElementById('score');
+        const powerEl = document.getElementById('powerDisplay');
+        const costEl = document.getElementById('upgradeCost');
+        const tapBtn = document.getElementById('tapBtn');
+        const buyUpgradeBtn = document.getElementById('buyUpgradeBtn');
+
+        function updateUI() {
+            scoreEl.innerText = score;
+            powerEl.innerText = clickPower;
+            costEl.innerText = upgradeCost;
+            buyUpgradeBtn.disabled = score < upgradeCost;
+
+            localStorage.setItem('tg_game_score', score);
+            localStorage.setItem('tg_game_power', clickPower);
+            localStorage.setItem('tg_game_cost', upgradeCost);
+        }
+
+        tapBtn.addEventListener('click', () => {
+            score += clickPower;
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('light');
+            }
+            updateUI();
+        });
+
+        buyUpgradeBtn.addEventListener('click', () => {
+            if (score >= upgradeCost) {
+                score -= upgradeCost;
+                clickPower += 1;
+                upgradeCost = Math.floor(upgradeCost * 1.5);
+
+                if (tg.HapticFeedback) {
+                    tg.HapticFeedback.notificationOccurred('success');
+                }
+                updateUI();
+            }
+        });
+
+        updateUI();
+    </script>
+</body>
+</html>
+
